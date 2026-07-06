@@ -1,0 +1,551 @@
+# NumPy Complete Guide — Basics to Advanced
+
+NumPy (Numerical Python) is the core library for numerical computing in Python. It provides a fast, memory-efficient array object (`ndarray`) and a huge collection of functions to operate on it.
+
+```bash
+pip install numpy
+```
+
+```python
+import numpy as np   # standard convention
+```
+
+---
+
+## 1. Why NumPy? (Arrays vs Lists)
+
+```python
+import numpy as np
+import time
+
+py_list = list(range(1_000_000))
+np_arr = np.arange(1_000_000)
+
+start = time.time()
+py_result = [x * 2 for x in py_list]
+print("Python list:", time.time() - start)
+
+start = time.time()
+np_result = np_arr * 2
+print("NumPy array:", time.time() - start)
+```
+NumPy arrays are stored in contiguous memory blocks and operations are implemented in C, making them **much faster** than Python lists for numerical work, and they support **vectorized** (loop-free) operations.
+
+---
+
+## 2. Creating Arrays
+
+```python
+import numpy as np
+
+a = np.array([1, 2, 3])                 # 1D array from list
+b = np.array([[1, 2], [3, 4]])          # 2D array
+c = np.zeros((2, 3))                    # all zeros
+d = np.ones((2, 3))                     # all ones
+e = np.full((2, 2), 7)                  # filled with a constant
+f = np.eye(3)                           # identity matrix
+g = np.arange(0, 10, 2)                 # like range(): [0 2 4 6 8]
+h = np.linspace(0, 1, 5)                # 5 evenly spaced values between 0 and 1
+i = np.random.rand(2, 2)                # random floats [0,1)
+j = np.empty((2, 2))                    # uninitialized memory (garbage values, fastest)
+k = np.array([1, 2, 3], dtype=complex)  # explicit dtype
+
+print(a, b, c, d, e, f, g, h, sep="\n")
+```
+
+### Creating arrays like another array
+```python
+base = np.array([[1, 2], [3, 4]])
+print(np.zeros_like(base))
+print(np.ones_like(base))
+print(np.full_like(base, 9))
+```
+
+---
+
+## 3. Array Attributes & Data Types
+
+```python
+arr = np.array([[1, 2, 3], [4, 5, 6]])
+
+print("Shape:", arr.shape)     # (2, 3)
+print("Ndim:", arr.ndim)       # 2
+print("Size:", arr.size)       # 6 (total elements)
+print("Dtype:", arr.dtype)     # int64
+print("Itemsize:", arr.itemsize)  # bytes per element
+print("Nbytes:", arr.nbytes)      # total bytes
+```
+
+### Data types (dtype)
+```python
+a = np.array([1, 2, 3], dtype=np.int32)
+b = np.array([1, 2, 3], dtype=np.float64)
+c = a.astype(np.float32)        # convert/cast dtype
+print(a.dtype, b.dtype, c.dtype)
+
+# Common dtypes: int8/16/32/64, uint8, float16/32/64, bool, complex64/128, str_
+```
+
+---
+
+## 4. Indexing & Slicing
+
+```python
+arr = np.arange(10)
+print(arr[2])          # single element
+print(arr[2:5])        # slice
+print(arr[::-1])       # reverse
+print(arr[::2])        # every 2nd element
+
+mat = np.arange(12).reshape(3, 4)
+print(mat[1, 2])       # row 1, col 2
+print(mat[:, 1])       # entire column 1
+print(mat[1, :])       # entire row 1
+print(mat[0:2, 1:3])   # sub-matrix (slice both axes)
+```
+
+### Fancy indexing (indexing with arrays of indices)
+```python
+arr = np.arange(10)
+print(arr[[1, 3, 5]])          # pick specific indices
+mat = np.arange(12).reshape(3, 4)
+print(mat[[0, 2], [1, 3]])     # picks (0,1) and (2,3)
+```
+
+### Boolean masking
+```python
+arr = np.arange(10)
+print(arr[arr > 5])            # filter values > 5
+mat = np.arange(12).reshape(3, 4)
+mat[mat % 2 == 0] = 0          # set even numbers to 0
+print(mat)
+```
+
+---
+
+## 5. Reshaping, Flattening & Transposing
+
+```python
+arr = np.arange(12)
+
+print(arr.reshape(3, 4))       # reshape to 3x4
+print(arr.reshape(3, -1))      # -1 lets NumPy infer the dimension
+print(arr.reshape(3, 4).flatten())  # flatten -> returns a COPY
+print(arr.reshape(3, 4).ravel())    # ravel -> returns a VIEW when possible
+print(arr.reshape(3, 4).T)          # transpose
+
+# Adding/removing dimensions
+row = arr[:3]
+print(row[np.newaxis, :].shape)    # (1, 3)
+print(np.expand_dims(row, axis=0).shape)
+print(np.squeeze(row[np.newaxis, :]).shape)  # remove size-1 dims
+```
+
+---
+
+## 6. Joining, Splitting & Stacking
+
+```python
+a1 = np.array([1, 2, 3])
+a2 = np.array([4, 5, 6])
+
+print(np.concatenate([a1, a2]))     # [1 2 3 4 5 6]
+print(np.vstack([a1, a2]))          # stack rows
+print(np.hstack([a1, a2]))          # stack columns
+print(np.stack([a1, a2], axis=0))   # new axis stacking
+print(np.column_stack([a1, a2]))    # stack as columns
+
+print(np.split(np.arange(9), 3))    # split into 3 equal arrays
+print(np.array_split(np.arange(10), 3))  # allows uneven splits
+print(np.hsplit(np.arange(12).reshape(3,4), 2))
+```
+
+---
+
+## 7. Arithmetic & Broadcasting
+
+```python
+x = np.array([1, 2, 3])
+
+print(x + 2, x - 2, x * 2, x / 2, x ** 2, x % 2)
+
+# Element-wise between two arrays of same shape
+y = np.array([10, 20, 30])
+print(x + y, x * y)
+
+# BROADCASTING: NumPy stretches smaller arrays to match shapes
+row = np.array([1, 2, 3])          # shape (3,)
+col = np.array([[1], [2], [3]])    # shape (3,1)
+print(row + col)                   # broadcasts to (3,3)
+
+# Broadcasting rule: dimensions are compatible if equal, or one of them is 1
+a = np.ones((3, 4))
+b = np.ones((4,))
+print((a + b).shape)   # (3,4) - b is broadcast across rows
+```
+
+---
+
+## 8. Universal Functions (ufuncs)
+
+```python
+x = np.array([1, 2, 3])
+
+print(np.sqrt(x))
+print(np.exp(x))
+print(np.log(x))
+print(np.log2(x))
+print(np.sin(x)); print(np.cos(x)); print(np.tan(x))
+print(np.abs(np.array([-1, 2, -3])))
+print(np.round(np.array([1.234, 5.678]), 1))
+print(np.floor(np.array([1.7, 2.3])))
+print(np.ceil(np.array([1.2, 2.8])))
+print(np.power(x, 3))
+print(np.mod(x, 2))
+```
+
+---
+
+## 9. Aggregation & Statistics
+
+```python
+m = np.arange(12).reshape(3, 4)
+
+print(m.sum())              # total sum
+print(m.sum(axis=0))        # column-wise sum
+print(m.sum(axis=1))        # row-wise sum
+print(m.mean())
+print(m.std())              # standard deviation
+print(m.var())              # variance
+print(m.min(), m.max())
+print(m.argmin(), m.argmax())   # index of min/max (flattened)
+print(np.median(m))
+print(np.percentile(m, 50))
+print(np.cumsum(m))          # cumulative sum
+print(np.cumprod([1,2,3,4])) # cumulative product
+print(np.corrcoef([1,2,3], [4,5,6]))  # correlation matrix
+```
+
+---
+
+## 10. Sorting & Searching
+
+```python
+s = np.array([3, 1, 2, 5, 4])
+
+print(np.sort(s))                    # sorted copy
+print(np.argsort(s))                 # indices that would sort the array
+print(s[np.argsort(s)])              # apply the sort
+
+print(np.searchsorted(np.sort(s), 3))   # binary search position
+print(np.where(s > 2))                  # indices where condition is True
+print(np.nonzero(s))                    # indices of non-zero elements
+print(np.any(s > 4), np.all(s > 0))     # any/all condition checks
+```
+
+---
+
+## 11. Copy vs View (Important Memory Concept)
+
+```python
+orig = np.arange(5)
+
+view = orig.view()      # shares memory with orig
+copy = orig.copy()      # independent memory
+
+view[0] = 100
+copy[0] = 999
+
+print("Original:", orig)   # changed by view, NOT by copy
+print("View:", view)
+print("Copy:", copy)
+
+# Slicing returns a VIEW, not a copy!
+arr = np.arange(5)
+sl = arr[1:3]
+sl[0] = 999
+print(arr)   # original is modified too
+```
+
+---
+
+## 12. Linear Algebra (`np.linalg`)
+
+```python
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+
+print(np.dot(A, B))          # matrix multiplication
+print(A @ B)                 # same as dot, cleaner syntax
+print(A.T)                   # transpose
+print(np.linalg.inv(A))      # inverse
+print(np.linalg.det(A))      # determinant
+print(np.trace(A))           # sum of diagonal
+eigvals, eigvecs = np.linalg.eig(A)
+print(eigvals, eigvecs)
+
+# Solving linear system Ax = b
+b = np.array([1, 2])
+x = np.linalg.solve(A, b)
+print(x)
+
+print(np.linalg.norm(A))     # matrix/vector norm
+u, s, vt = np.linalg.svd(A)  # singular value decomposition
+print(u, s, vt)
+```
+
+---
+
+## 13. Random Module (`np.random`)
+
+```python
+np.random.seed(42)   # reproducibility
+
+print(np.random.rand(3))              # uniform [0,1)
+print(np.random.randn(3))             # standard normal distribution
+print(np.random.randint(0, 10, 5))    # random integers
+print(np.random.normal(0, 1, 3))      # custom normal distribution (mean, std)
+print(np.random.choice([1, 2, 3], 2)) # random sample from array
+print(np.random.shuffle(np.arange(5)))# shuffle in place (returns None)
+
+arr = np.arange(5)
+np.random.shuffle(arr)
+print(arr)
+
+# New Generator API (recommended for modern code)
+rng = np.random.default_rng(42)
+print(rng.integers(0, 10, 5))
+print(rng.random(3))
+```
+
+---
+
+## 14. Saving & Loading Data
+
+```python
+A = np.array([[1, 2], [3, 4]])
+
+np.save('array.npy', A)          # save single array (binary)
+loaded = np.load('array.npy')
+print(loaded)
+
+np.savez('arrays.npz', a=A, b=A*2)   # save multiple arrays
+data = np.load('arrays.npz')
+print(data['a'], data['b'])
+
+np.savetxt('array.csv', A, delimiter=',')   # save as text/CSV
+loaded_csv = np.loadtxt('array.csv', delimiter=',')
+print(loaded_csv)
+```
+
+---
+
+## 15. Structured Arrays (Mixed Data Types)
+
+```python
+people = np.array(
+    [('Alice', 25), ('Bob', 30)],
+    dtype=[('name', 'U10'), ('age', 'i4')]
+)
+
+print(people['name'])   # ['Alice' 'Bob']
+print(people['age'])    # [25 30]
+print(people[0])        # ('Alice', 25)
+print(people[people['age'] > 26])  # filter like a mini dataframe
+```
+
+---
+
+## 16. Set Operations
+
+```python
+a = np.array([1, 1, 2, 3, 3])
+b = np.array([2, 3, 4])
+
+print(np.unique(a))            # unique sorted values
+print(np.intersect1d(a, b))    # common elements
+print(np.union1d(a, b))        # all unique elements combined
+print(np.setdiff1d(a, b))      # elements in a not in b
+print(np.in1d(a, b))           # membership test element-wise
+```
+
+---
+
+## 17. Conditional Logic (`where`, `select`, `clip`)
+
+```python
+arr = np.arange(10)
+
+print(np.where(arr > 5, "big", "small"))   # vectorized if/else
+print(np.clip(arr, 2, 7))                  # limit values to [2,7]
+
+conditions = [arr < 3, arr < 7]
+choices = ["low", "mid"]
+print(np.select(conditions, choices, default="high"))
+```
+
+---
+
+## 18. Broadcasting Rules (Deep Dive)
+
+```python
+# Rule: align shapes from the RIGHT; dims must match or be 1
+
+a = np.ones((3, 1))     # shape (3,1)
+b = np.ones((1, 4))     # shape (1,4)
+print((a + b).shape)    # -> (3,4)
+
+c = np.ones((5, 3, 4))
+d = np.ones((3, 4))
+print((c + d).shape)    # -> (5,3,4), d is broadcast across the first axis
+
+# This will FAIL - incompatible shapes
+try:
+    np.ones((3, 4)) + np.ones((3, 5))
+except ValueError as e:
+    print("Error:", e)
+```
+
+---
+
+## 19. Vectorization vs Loops (Performance)
+
+```python
+import time
+
+n = 1_000_000
+arr = np.arange(n)
+
+start = time.time()
+result = np.zeros(n)
+for i in range(n):
+    result[i] = arr[i] ** 2
+print("Loop:", time.time() - start)
+
+start = time.time()
+result = arr ** 2       # vectorized — no explicit Python loop
+print("Vectorized:", time.time() - start)
+```
+**Rule of thumb:** avoid explicit Python `for` loops over NumPy arrays. Replace them with vectorized operations, broadcasting, or built-in functions.
+
+---
+
+## 20. Memory Layout: Strides & Contiguity
+
+```python
+arr = np.arange(12).reshape(3, 4)
+print(arr.strides)     # bytes to step in each dimension
+print(arr.flags['C_CONTIGUOUS'])   # row-major (default)
+
+arr_f = np.asfortranarray(arr)
+print(arr_f.flags['F_CONTIGUOUS'])  # column-major layout
+
+# Transposing doesn't copy data, just changes the view/strides
+t = arr.T
+print(t.flags['C_CONTIGUOUS'], t.flags['F_CONTIGUOUS'])
+```
+
+---
+
+## 21. Polynomials
+
+```python
+p = np.poly1d([1, -3, 2])   # represents x^2 - 3x + 2
+print(p)
+print(p(2))                 # evaluate at x=2
+print(p.roots)               # roots of the polynomial
+print(np.polyfit([0,1,2,3], [1,3,7,13], 2))  # fit a polynomial to data
+```
+
+---
+
+## 22. Meshgrid (Coordinate Grids, useful for plotting/math)
+
+```python
+x = np.linspace(0, 4, 5)
+y = np.linspace(0, 2, 3)
+X, Y = np.meshgrid(x, y)
+print(X)
+print(Y)
+
+Z = X**2 + Y**2   # e.g. evaluate a function over a grid
+print(Z)
+```
+
+---
+
+## 23. Masked Arrays (Handling Missing/Invalid Data)
+
+```python
+import numpy.ma as ma
+
+data = np.array([1, 2, -999, 4, -999])
+masked = ma.masked_equal(data, -999)   # mask invalid values
+print(masked)
+print(masked.mean())    # ignores masked values automatically
+```
+
+---
+
+## 24. Practical Mini-Examples
+
+### Normalize an array (min-max scaling)
+```python
+arr = np.array([10, 20, 30, 40, 50])
+normalized = (arr - arr.min()) / (arr.max() - arr.min())
+print(normalized)
+```
+
+### One-hot encoding
+```python
+labels = np.array([0, 2, 1, 0])
+n_classes = 3
+one_hot = np.eye(n_classes)[labels]
+print(one_hot)
+```
+
+### Moving average
+```python
+def moving_average(arr, window):
+    return np.convolve(arr, np.ones(window)/window, mode='valid')
+
+print(moving_average(np.array([1,2,3,4,5,6,7]), 3))
+```
+
+### Euclidean distance matrix
+```python
+points = np.array([[0,0], [3,4], [6,8]])
+diff = points[:, np.newaxis, :] - points[np.newaxis, :, :]
+dist_matrix = np.sqrt((diff ** 2).sum(axis=2))
+print(dist_matrix)
+```
+
+### Image-like array manipulation
+```python
+img = np.random.randint(0, 256, (4, 4, 3), dtype=np.uint8)  # fake RGB image
+gray = img.mean(axis=2)          # convert to grayscale
+flipped = img[:, ::-1, :]        # horizontal flip
+print(gray.shape, flipped.shape)
+```
+
+---
+
+## Quick Reference Cheat-Sheet
+
+| Task | Function |
+|---|---|
+| Create array | `np.array()`, `np.zeros()`, `np.ones()`, `np.arange()`, `np.linspace()` |
+| Shape info | `.shape`, `.ndim`, `.size`, `.dtype` |
+| Reshape | `.reshape()`, `.flatten()`, `.ravel()`, `.T` |
+| Combine | `np.concatenate()`, `np.vstack()`, `np.hstack()`, `np.stack()` |
+| Split | `np.split()`, `np.hsplit()`, `np.vsplit()` |
+| Math | `+ - * / **`, `np.sqrt()`, `np.exp()`, `np.log()` |
+| Aggregate | `.sum()`, `.mean()`, `.std()`, `.min()`, `.max()` |
+| Sort/Search | `np.sort()`, `np.argsort()`, `np.where()` |
+| Linear algebra | `np.dot()`, `@`, `np.linalg.inv()`, `np.linalg.solve()` |
+| Random | `np.random.rand()`, `np.random.randint()`, `default_rng()` |
+| Save/Load | `np.save()`, `np.load()`, `np.savetxt()` |
+
+---
+
+All code snippets in this guide have been tested and run successfully on NumPy 2.x.
